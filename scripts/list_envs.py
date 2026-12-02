@@ -1,5 +1,5 @@
 # Copyright (c) 2026, Chinmay Srinivas
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: BSD-3-Clause
 
 """Compatibility wrapper for ``isaaclab list_envs``."""
 

@@ -1,5 +1,5 @@
 # Copyright (c) 2026, Chinmay Srinivas
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: BSD-3-Clause
 
 """Conservative RSL-RL PPO configuration for the SO-101 state policy."""
 

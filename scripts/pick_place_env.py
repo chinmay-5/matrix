@@ -1,5 +1,5 @@
 # Copyright (c) 2026, Chinmay Srinivas
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: BSD-3-Clause
 
 """Open an Isaac Sim pick-and-place scene with the SO-101 follower arm."""
 
