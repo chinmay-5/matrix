@@ -28,12 +28,16 @@ args_cli.kit_args = " ".join(arg for arg in (low_vram_kit_args, args_cli.kit_arg
 
 import isaaclab.sim as sim_utils
 from isaaclab.assets import Articulation, RigidObject, RigidObjectCfg
+from isaaclab.markers.config import FRAME_MARKER_CFG
+from isaaclab.sensors import FrameTransformer, FrameTransformerCfg
+from isaaclab.sensors.frame_transformer.frame_transformer_cfg import OffsetCfg
 from isaaclab.sim import SimulationContext
 from isaaclab.utils import replace
 from isaaclab_assets.robots.so101 import SO101_CFG
 
-BOX_SIZE = (0.06, 0.06, 0.09)  # Original 6 x 4 x 6 cm dimensions, scaled (1, 1.5, 1.5).
-FLOOR_Z = -0.03008
+BOX_SIZE = (0.037, 0.057, 0.057)  # X=breadth, Y=width, Z=height (meters).
+FLOOR_Z = 0.0
+ROBOT_BASE_Z = -0.03008  # SO-101 mount correction; the tabletop itself is at z=0.
 BOX_CENTER_Z = FLOOR_Z + BOX_SIZE[2] / 2.0
 GOAL_THICKNESS = 0.001  # Thin visual marker laid on the floor.
 
@@ -61,11 +65,42 @@ def main() -> None:
             ),
             init_state=replace(
                 SO101_CFG.init_state,
-                pos=(0.0, 0.0, FLOOR_Z),
+                pos=(0.0, 0.0, ROBOT_BASE_Z),
                 rot=(0.0, 0.0, 0.70710678, 0.70710678),
             ),
         )
         robot = Articulation(cfg=robot_cfg)
+        ee_frame = FrameTransformer(
+            FrameTransformerCfg(
+                prim_path="/World/Robot/base",
+                target_frames=[
+                    FrameTransformerCfg.FrameCfg(
+                        prim_path="/World/Robot/gripper",
+                        name="grasp_frame",
+                        offset=OffsetCfg(
+                            pos=(-0.0079, -0.000218121, -0.0981274),
+                            rot=(0.0, 1.0, 0.0, 0.0),
+                        ),
+                    )
+                ],
+                debug_vis=True,
+                visualizer_cfg=replace(
+                    FRAME_MARKER_CFG,
+                    prim_path="/Visuals/GripperFrame",
+                    markers={
+                        "frame": replace(FRAME_MARKER_CFG.markers["frame"], scale=(0.04, 0.04, 0.04)),
+                        # FrameTransformer expects marker index 1 for lines; make the line fully transparent.
+                        "connecting_line": sim_utils.CylinderCfg(
+                            radius=0.002,
+                            height=1.0,
+                            visual_material=sim_utils.PreviewSurfaceCfg(
+                                diffuse_color=(1.0, 1.0, 0.0), opacity=0.0, roughness=1.0
+                            ),
+                        ),
+                    },
+                ),
+            )
+        )
 
         cube_cfg = RigidObjectCfg(
             prim_path="/World/Cube",
@@ -96,9 +131,10 @@ def main() -> None:
         sim.reset()
         robot.reset()
         cube.reset()
+        ee_frame.reset()
         joint_targets = robot.data.default_joint_pos.torch.clone()
         print(
-            "[INFO]: SO-101 scene ready with a 6 x 6 x 9 cm cube and matching goal region. "
+            "[INFO]: SO-101 scene ready with a 5.7 x 3.7 x 5.7 cm cube and matching goal region. "
             "Close the Isaac Sim window to exit."
         )
 
@@ -109,6 +145,7 @@ def main() -> None:
             sim.step()
             robot.update(sim.get_physics_dt())
             cube.update(sim.get_physics_dt())
+            ee_frame.update(dt=sim.get_physics_dt())
 
 
 if __name__ == "__main__":

@@ -8,8 +8,8 @@ category = "isaaclab"
 readme  = "README.md"
 
 title = "matrix UI Extension"
-author = "Chinmay"
-maintainer = "Chinmay"
+author = "Chinmay Srinivas"
+maintainer = "Chinmay Srinivas"
 description="Isaac Sim UI extension for matrix"
 repository = "https://github.com/isaac-sim/IsaacLab.git"
 keywords = ["extension", "template", "isaaclab"]

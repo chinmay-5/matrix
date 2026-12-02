@@ -1,8 +1,9 @@
 # SO-101 Pick and Place
 
 A starter Isaac Lab project for building a Sim-to-Real pick-and-place pipeline with a physical SO-101 robot.
-The repository currently contains a visual Isaac Sim scene. The PPO Gymnasium task and real-robot integration
-are the next development steps.
+The repository contains a visual Isaac Sim scene and a manager-based Gymnasium task configuration. The task scene,
+joint actions, state observations, and initial staged rewards are configured. PPO settings, sim-to-real randomization,
+and real-robot integration are still to be implemented.
 
 
 ## Installation
@@ -42,11 +43,38 @@ environment.
 
 ## Run the tasks
 
-After registering a task, list it with:
+List registered tasks with:
 
 ```bash
 uv run isaaclab list_envs --show_presets
 ```
+
+The SO-101 task is registered as `Matrix-SO101-Pick-Place-v0`. Its manager-based scene contains the robot, dynamic
+cube, and fixed goal marker. The policy receives 20 values: cube position and orientation, goal position and
+orientation, and six joint angles. Its six actions are relative joint-position increments.
+
+The reward combines dense reaching, grasp-proxy, lift, carry, and placement terms with a larger stable-success bonus.
+Success requires the released cube to be within 3 cm of the goal center, near its resting height, and moving slowly
+for 12 consecutive control steps, after the cube has been raised at least 3 cm while the grasp heuristic is satisfied.
+Episodes also end if the cube falls or leaves the workspace, or reaches the time limit. The grasp term uses the SO-101
+tool-frame position, gripper joint angle, and full cube-relative orientation
+(gripper X opposite cube X, gripper Y aligned with cube Y, and gripper Z opposite cube Z) as a heuristic; the jaw
+resets open and counts as closed only near its 0 rad close command. It does not verify physical contact. Reward
+weights and thresholds are first-pass values and need
+tuning from training logs.
+The environment defaults to one instance to keep initial simulator memory use low. A PPO runner configuration is
+registered for RSL-RL. Its small MLP and 64-step rollout provide a conservative starting point, not tuned training
+hyperparameters.
+
+Run a short headless PPO check with one environment:
+
+```powershell
+$env:PYTHONUTF8 = "1"
+uv run --extra isaacsim --extra rsl-rl isaaclab train --rl_library rsl_rl --task Matrix-SO101-Pick-Place-v0 --num_envs 1 --max_iterations 20 --visualizer none
+```
+
+Training logs and checkpoints are written under `logs/rsl_rl/`. Once the run starts and produces metrics, increase
+the iteration count and tune the reward weights based on success rate and the individual reward-term logs.
 
 ## View the SO-101 pick-and-place scene
 
@@ -56,16 +84,16 @@ Launch a one-robot Isaac Sim scene using Isaac Lab's SO-101 follower asset:
 uv run --extra isaacsim python scripts/pick_place_env.py --viz kit
 ```
 
-The scene holds the robot at its configured ready pose and adds a dynamic cube measuring 6 x 6 x 9 cm, placed
-20 cm forward and 16 cm right of the robot base. A thin green goal marker with a 6 x 6 cm footprint is placed
+The scene holds the robot at its configured ready pose and adds a dynamic cube measuring 5.7 x 3.7 x 5.7 cm, placed
+20 cm forward and 16 cm right of the robot base. A thin green goal marker with a 5.7 x 3.7 cm footprint is placed
 5 cm forward and 25 cm right. In the scene coordinates, forward is `+X` and right is `-Y`.
 
 The GUI uses a 640 x 480 Kit viewport, RTX Minimal rendering, single-GPU rendering, and a reduced texture budget.
 Material loading stays enabled so the robot and objects display their colors. Isaac Lab hosts the SO-101 USD; the
 first launch requires access to its asset server, after which the asset can use the local cache.
 
-This script is a scene viewer, not a trainable environment. PPO training will require a registered Gymnasium task
-under `src/matrix/tasks` with observations, actions, rewards, resets, and termination conditions.
+This standalone script is a scene viewer. Use the registered Gymnasium task above for environment stepping and PPO
+training.
 
 ## Project structure
 

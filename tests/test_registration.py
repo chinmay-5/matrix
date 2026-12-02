@@ -10,10 +10,12 @@ import gymnasium as gym
 import matrix.tasks  # noqa: F401
 
 
-def test_task_registrations():
-    """The project tasks must expose valid environment and agent entry points."""
-    assert all(
-        not str(spec.kwargs.get("env_cfg_entry_point", "")).startswith("matrix.tasks")
-        for spec in gym.registry.values()
+def test_so101_pick_place_registration():
+    """The SO-101 task must expose its manager environment and config entry point."""
+    spec = gym.spec("Matrix-SO101-Pick-Place-v0")
+
+    assert spec.entry_point == "isaaclab.envs:ManagerBasedRLEnv"
+    assert spec.kwargs["env_cfg_entry_point"] == (
+        "matrix.tasks.so101_pick_place.so101_pick_place_env_cfg:SO101PickPlaceEnvCfg"
     )
 
